@@ -28,7 +28,7 @@ android {
 
     defaultConfig {
         applicationId = "com.auraeyes"
-        minSdk = 26
+        minSdk = 28
         targetSdk = 35
         versionCode = ciVersionCode
         versionName = ciVersionName
