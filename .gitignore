@@ -1,0 +1,31 @@
+# Node / Web preview
+node_modules/
+dist/
+coverage/
+.env*
+!.env.example
+
+# Android / Gradle build outputs & caches
+build/
+.gradle/
+**/build/
+**/.gradle/
+local.properties
+**/local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+
+# IDE caches
+.idea/
+**/.idea/
+*.iml
+**/*.iml
+.DS_Store
+*.log
+
+# Private signing keystores (NEVER commit these)
+*.jks
+*.keystore
+**/*.jks
+**/*.keystore

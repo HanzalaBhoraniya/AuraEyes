@@ -1,0 +1,284 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Main Overview — Telegram Suite</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="0aec822946f34d48===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#8ED5FF',
+        'on-primary': '#00354A',
+        'primary-container': '#38BDF8',
+        'on-primary-container': '#002B3D',
+        'secondary': '#FFB95F',
+        'on-secondary': '#472A00',
+        'secondary-container': '#3B280E',
+        'on-secondary-container': '#FFDDB8',
+        'tertiary': '#FFC176',
+        'on-tertiary': '#472A00',
+        'success': '#6EE7B7',
+        'on-success': '#022C22',
+        'success-container': '#123128',
+        'on-success-container': '#A7F3D0',
+        'error': '#FFB4AB',
+        'on-error': '#690005',
+        'error-container': '#4C1518',
+        'on-error-container': '#FFDAD6',
+        'background': '#10131A',
+        'on-background': '#E0E2EC',
+        'surface': '#10131A',
+        'surface-dim': '#10131A',
+        'surface-bright': '#363941',
+        'surface-container-lowest': '#0B0E15',
+        'surface-container-low': '#191C23',
+        'surface-container': '#1D2027',
+        'surface-container-high': '#272A31',
+        'surface-container-highest': '#32353C',
+        'on-surface': '#E0E2EC',
+        'surface-variant': '#3E484F',
+        'on-surface-variant': '#BDC8D1',
+        'outline': '#87929A',
+        'outline-variant': '#2E3440',
+        'inverse-surface': '#E0E2EC',
+        'inverse-on-surface': '#2D3038',
+        'inverse-primary': '#00668A',
+        'shadow': '#000000',
+        'scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '20px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Space Grotesk"', 'sans-serif'],
+        'headline': ['"Space Grotesk"', 'sans-serif'],
+        'title': ['"DM Sans"', 'sans-serif'],
+        'body': ['"DM Sans"', 'sans-serif'],
+        'label': ['"DM Sans"', 'sans-serif'],
+        'mono': ['"IBM Plex Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@500&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased min-h-screen">
+  <div class="flex min-h-screen w-full">
+
+    <!-- Persistent Left Navigation Rail (6 Core Pages) -->
+    <aside class="hidden lg:flex w-64 shrink-0 flex-col justify-between bg-surface-container-lowest border-r border-outline-variant p-gutter-lg min-h-screen">
+      <div class="flex flex-col gap-gutter-xl">
+        <!-- Brand Mark -->
+        <div class="flex items-center gap-gutter-md px-gutter-sm">
+          <div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">send</span>
+          </div>
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Telegram Suite</span>
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Local App · v18.0</span>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Main navigation" class="flex flex-col gap-gutter-xs">
+          <a href="#overview" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-full bg-surface-container-high text-primary font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">dashboard</span>
+            <span data-design-text-token="label-lg">Overview</span>
+          </a>
+          <a href="#backup-jobs" class="flex items-center justify-between gap-gutter-md px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-headline-md" aria-hidden="true">cloud_sync</span>
+              <span data-design-text-token="label-lg">Backup Jobs</span>
+            </span>
+            <!-- COMPONENT: badge-numeric -->
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center justify-center min-w-6 px-gutter-sm py-gutter-xs rounded-full bg-secondary-container text-on-secondary-container font-mono text-mono-md tabular-nums">
+              <span data-design-text-token="mono-md">1</span>
+            </span>
+          </a>
+          <a href="#accounts" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">group</span>
+            <span data-design-text-token="label-lg">Accounts</span>
+          </a>
+          <a href="#channels" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">forum</span>
+            <span data-design-text-token="label-lg">Channels &amp; Lists</span>
+          </a>
+          <a href="#rebranding" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">auto_fix_high</span>
+            <span data-design-text-token="label-lg">Rebranding</span>
+          </a>
+          <a href="#pdf-tools" class="flex items-center gap-gutter-md px-gutter-md py-gutter-sm rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface font-label text-label-lg transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-headline-md" aria-hidden="true">picture_as_pdf</span>
+            <span data-design-text-token="label-lg">PDF &amp; Tools</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Local Hardware & Zero-Cost Footer -->
+      <div class="rounded-lg bg-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-success text-title-md" aria-hidden="true">laptop_mac</span>
+          <span class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Running Locally</span>
+        </div>
+        <p class="font-body text-label-sm text-on-surface-variant text-pretty" data-design-text-token="label-sm">
+          Uses your own hardware · $0 cloud cost · 42.8 GB disk free
+        </p>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 min-w-0 p-gutter-lg md:p-gutter-xl">
+      <div class="max-w-5xl mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Top Page Header -->
+        <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center gap-gutter-sm">
+              <button type="button" aria-label="Open navigation menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-container-high text-on-surface">
+                <span class="material-symbols-outlined text-title-md">menu</span>
+              </button>
+              <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-on-surface text-balance" data-design-text-token="display-lg">Overview</h1>
+            </div>
+            <p class="font-body text-body-lg text-on-surface-variant text-pretty max-w-prose" data-design-text-token="body-lg">
+              Back up any Telegram channel right on your computer.
+            </p>
+          </div>
+
+          <!-- COMPONENT: badge-success -->
+          <span data-component-id="badge-success" data-component-type="badge" data-component-variant="success" role="status" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container font-label text-label-sm shrink-0 self-start sm:self-center">
+            <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span data-design-text-token="label-sm">3 Accounts Ready</span>
+          </span>
+        </header>
+
+        <!-- Plain-English Live Status / Cooldown Notice -->
+        <!-- COMPONENT: alert-warning -->
+        <section aria-label="Active job status">
+          <div role="alert" data-component-id="alert-warning" data-component-type="alert" data-component-variant="warning" class="rounded-lg bg-secondary-container text-on-secondary-container px-gutter-lg py-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <span class="material-symbols-outlined text-secondary text-headline-md shrink-0" aria-hidden="true">schedule</span>
+              <p class="font-body text-body-md text-on-secondary-container text-pretty" data-design-text-token="body-md">
+                <span class="font-title text-title-md" data-design-text-token="title-md">Course Videos Vault paused briefly.</span> Telegram asked us to wait a moment to keep your account safe — resuming automatically.
+              </p>
+            </div>
+
+            <div class="flex items-center gap-gutter-md shrink-0">
+              <span class="font-mono text-title-md text-secondary tabular-nums" data-design-text-token="title-md">00:42</span>
+              <a href="#backup-jobs" class="font-label text-label-lg text-on-secondary-container hover:text-secondary transition-colors duration-state-change ease-state-change">
+                <span data-design-text-token="label-lg">Details</span>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Backup Launcher (Primary Focal Point) -->
+        <section aria-label="Quick backup launcher" class="rounded-lg bg-surface-container-low p-gutter-xl flex flex-col gap-gutter-lg">
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">Start a Backup</h2>
+            <p class="font-body text-body-md text-on-surface-variant text-pretty" data-design-text-token="body-md">
+              Pick a source channel and where to save it. The app handles account selection automatically.
+            </p>
+          </div>
+
+          <form class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-end">
+            <div class="md:col-span-4 flex flex-col gap-gutter-xs">
+              <label for="source-channel" class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Copy from</label>
+              <select id="source-channel" class="w-full rounded-md bg-surface-container border border-outline-variant text-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                <option>Design Resources Archive</option>
+                <option>Course Videos Vault</option>
+                <option>Daily Tech Clips</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-5 flex flex-col gap-gutter-xs">
+              <label for="dest-channel" class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">Save to</label>
+              <select id="dest-channel" class="w-full rounded-md bg-surface-container border border-outline-variant text-on-surface font-body text-body-md px-gutter-md py-gutter-sm focus:border-primary focus:ring-1 focus:ring-primary">
+                <option>Design Resources Backup</option>
+                <option>Course Vault Mirror</option>
+                <option>+ Create new backup channel</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-3">
+              <!-- COMPONENT: button-primary -->
+              <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full bg-primary-container text-on-primary-container font-label text-label-lg hover:bg-primary transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                <span data-design-text-token="label-lg">Start Backup</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Quiet Readiness Summary -->
+        <section aria-label="Readiness summary" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-lg bg-surface-container-low p-gutter-lg flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Connected Accounts</span>
+            <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">3 / 3 Ready</p>
+          </article>
+
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-lg bg-surface-container-low p-gutter-lg flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Saved Channels</span>
+            <p class="font-headline text-headline-lg text-on-surface tabular-nums" data-design-text-token="headline-lg">14 Channels</p>
+          </article>
+
+          <!-- COMPONENT: card-elevated -->
+          <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="h-full rounded-lg bg-surface-container-low p-gutter-lg flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-sm text-on-surface-variant" data-design-text-token="label-sm">Needs Review</span>
+            <p class="font-headline text-headline-lg text-secondary tabular-nums" data-design-text-token="headline-lg">2 Posts</p>
+          </article>
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+
+</body></html>

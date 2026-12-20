@@ -1,0 +1,6 @@
+{
+  "name": "Telegram Suite",
+  "description": "Local Telegram channel backup, video rebranding, and clickable PDF catalog builder for Windows and Android.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

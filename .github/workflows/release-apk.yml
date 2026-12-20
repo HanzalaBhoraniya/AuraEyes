@@ -1,0 +1,274 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE'
+      - '.gitignore'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-release:
+    name: Build & Publish APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Detect Android project root & Gradle setup
+        id: detect
+        shell: bash
+        run: |
+          if [ -f "settings.gradle.kts" ] && [ -f "app/build.gradle.kts" ]; then
+            ANDROID_DIR="."
+          elif [ -f "android/settings.gradle.kts" ] && [ -f "android/app/build.gradle.kts" ]; then
+            ANDROID_DIR="android"
+          else
+            echo "::error::Could not locate Android Gradle project (settings.gradle.kts + app/build.gradle.kts)."
+            exit 1
+          fi
+
+          COMPILE_SDK=$(grep -Eo 'compileSdk\s*=\s*[0-9]+' "$ANDROID_DIR/app/build.gradle.kts" | grep -Eo '[0-9]+' | head -n 1 || true)
+          if [ -z "$COMPILE_SDK" ]; then
+            COMPILE_SDK="36"
+          fi
+
+          HAS_WRAPPER="false"
+          if [ -f "$ANDROID_DIR/gradlew" ] && [ -f "$ANDROID_DIR/gradle/wrapper/gradle-wrapper.jar" ]; then
+            HAS_WRAPPER="true"
+          fi
+
+          GRADLE_VERSION="8.11.1"
+          WRAPPER_PROPS="$ANDROID_DIR/gradle/wrapper/gradle-wrapper.properties"
+          if [ -f "$WRAPPER_PROPS" ]; then
+            PARSED=$(grep -Eo 'gradle-[0-9]+\.[0-9]+(\.[0-9]+)?' "$WRAPPER_PROPS" | head -n 1 | sed 's/^gradle-//' || true)
+            if [ -n "$PARSED" ]; then
+              GRADLE_VERSION="$PARSED"
+            fi
+          fi
+
+          echo "android_dir=$ANDROID_DIR" >> "$GITHUB_OUTPUT"
+          echo "compile_sdk=$COMPILE_SDK" >> "$GITHUB_OUTPUT"
+          echo "has_wrapper=$HAS_WRAPPER" >> "$GITHUB_OUTPUT"
+          echo "gradle_version=$GRADLE_VERSION" >> "$GITHUB_OUTPUT"
+
+          echo "Detected ANDROID_DIR=$ANDROID_DIR | compileSdk=$COMPILE_SDK | has_wrapper=$HAS_WRAPPER | gradle=$GRADLE_VERSION"
+
+      - name: Set up Temurin JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Ensure Android SDK licenses & required platform
+        shell: bash
+        env:
+          COMPILE_SDK: ${{ steps.detect.outputs.compile_sdk }}
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+
+          SDKMANAGER=""
+          if command -v sdkmanager >/dev/null 2>&1; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          elif [ -x "$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager" ]; then
+            SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          fi
+
+          if [ -n "$SDKMANAGER" ]; then
+            set +o pipefail
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            set -o pipefail
+
+            if [ ! -d "$SDK_ROOT/platforms/android-${COMPILE_SDK}" ]; then
+              echo "Installing platforms;android-${COMPILE_SDK} and build-tools;${COMPILE_SDK}.0.0..."
+              "$SDKMANAGER" "platforms;android-${COMPILE_SDK}" "build-tools;${COMPILE_SDK}.0.0"
+            else
+              echo "Android platform android-${COMPILE_SDK} already available."
+            fi
+          else
+            echo "::notice::sdkmanager not found; relying on preinstalled SDK at $SDK_ROOT"
+          fi
+
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle (with wrapper)
+        if: steps.detect.outputs.has_wrapper == 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
+
+      - name: Set up Gradle (fallback without wrapper jar)
+        if: steps.detect.outputs.has_wrapper != 'true'
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: ${{ steps.detect.outputs.gradle_version }}
+          cache-read-only: false
+
+      - name: Compute version metadata
+        id: meta
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            RELEASE_TAG="${GITHUB_REF#refs/tags/}"
+            APP_VERSION_NAME="${RELEASE_TAG#v}"
+          else
+            APP_VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+            RELEASE_TAG="v${APP_VERSION_NAME}"
+          fi
+          APP_VERSION_CODE="${GITHUB_RUN_NUMBER}"
+          SHORT_SHA="${GITHUB_SHA::7}"
+          COMMIT_MSG=$(git log -1 --pretty=%s | tr '\r\n' ' ')
+
+          echo "app_version_name=$APP_VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "app_version_code=$APP_VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "release_tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+          echo "commit_msg<<EOF" >> "$GITHUB_OUTPUT"
+          echo "$COMMIT_MSG" >> "$GITHUB_OUTPUT"
+          echo "EOF" >> "$GITHUB_OUTPUT"
+
+          echo "Version: $APP_VERSION_NAME (code $APP_VERSION_CODE) | Tag: $RELEASE_TAG"
+
+      - name: Check optional release signing secrets
+        id: signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [[ -n "$KEYSTORE_BASE64" && -n "$KEYSTORE_PASSWORD" && -n "$KEY_ALIAS" && -n "$KEY_PASSWORD" ]]; then
+            KS_PATH="$RUNNER_TEMP/auraeyes-release.jks"
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > "$KS_PATH"
+            echo "KEYSTORE_FILE=$KS_PATH" >> "$GITHUB_ENV"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+            echo "build_mode=release" >> "$GITHUB_OUTPUT"
+            echo "variant_label=signed-release" >> "$GITHUB_OUTPUT"
+            echo "Release signing secrets detected — building signed release APK."
+          else
+            echo "::notice::Release signing secrets not configured. Building auto-signed installable debug APK instead (add KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD to enable signed release builds)."
+            echo "build_mode=debug" >> "$GITHUB_OUTPUT"
+            echo "variant_label=auto-signed debug" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build Android APK
+        shell: bash
+        env:
+          ANDROID_DIR: ${{ steps.detect.outputs.android_dir }}
+          HAS_WRAPPER: ${{ steps.detect.outputs.has_wrapper }}
+          BUILD_MODE: ${{ steps.signing.outputs.build_mode }}
+          APP_VERSION_CODE: ${{ steps.meta.outputs.app_version_code }}
+          APP_VERSION_NAME: ${{ steps.meta.outputs.app_version_name }}
+        run: |
+          cd "$ANDROID_DIR"
+          if [ "$BUILD_MODE" = "release" ]; then
+            TASK="assembleRelease"
+          else
+            TASK="assembleDebug"
+          fi
+
+          if [ "$HAS_WRAPPER" = "true" ]; then
+            chmod +x gradlew
+            ./gradlew "$TASK" \
+              -PappVersionCode="$APP_VERSION_CODE" \
+              -PappVersionName="$APP_VERSION_NAME" \
+              --stacktrace
+          else
+            echo "gradle/wrapper/gradle-wrapper.jar not found; running preinstalled Gradle directly."
+            gradle "$TASK" \
+              -PappVersionCode="$APP_VERSION_CODE" \
+              -PappVersionName="$APP_VERSION_NAME" \
+              --stacktrace
+          fi
+
+      - name: Package APK assets & SHA-256 checksums
+        shell: bash
+        env:
+          ANDROID_DIR: ${{ steps.detect.outputs.android_dir }}
+          BUILD_MODE: ${{ steps.signing.outputs.build_mode }}
+          RELEASE_TAG: ${{ steps.meta.outputs.release_tag }}
+        run: |
+          rm -rf dist
+          mkdir -p dist
+
+          APK_DIR="$ANDROID_DIR/app/build/outputs/apk/$BUILD_MODE"
+          APK_FILE=$(find "$APK_DIR" -maxdepth 1 -name '*.apk' ! -name '*-unsigned.apk' | head -n 1 || true)
+
+          if [ -z "$APK_FILE" ] || [ ! -f "$APK_FILE" ]; then
+            echo "::error::No installable signed APK found in $APK_DIR (unsigned APKs are rejected)."
+            ls -la "$APK_DIR" || true
+            exit 1
+          fi
+
+          cp "$APK_FILE" "dist/AuraEyes-${RELEASE_TAG}-arm64.apk"
+          cp "$APK_FILE" "dist/AuraEyes-latest-arm64.apk"
+
+          (
+            cd dist
+            sha256sum ./*.apk > SHA256SUMS.txt
+          )
+
+          echo "Packaged release assets:"
+          ls -lh dist/
+          cat dist/SHA256SUMS.txt
+
+      - name: Clean up decoded keystore
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/auraeyes-release.jks" ]; then
+            rm -f "$RUNNER_TEMP/auraeyes-release.jks"
+            echo "Removed temporary keystore."
+          fi
+
+      - name: Upload APK workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AuraEyes-${{ steps.meta.outputs.release_tag }}-arm64
+          path: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+          retention-days: 14
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.release_tag }}
+          name: AuraEyes ${{ steps.meta.outputs.release_tag }}
+          make_latest: 'true'
+          files: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
+          body: |
+            ## AuraEyes ${{ steps.meta.outputs.release_tag }}
+
+            - **Build Variant:** `${{ steps.signing.outputs.variant_label }}`
+            - **ABI:** `arm64-v8a`
+            - **Version Code:** `${{ steps.meta.outputs.app_version_code }}`
+            - **Commit:** `${{ steps.meta.outputs.short_sha }}` — ${{ steps.meta.outputs.commit_msg }}
+
+            ### First Launch Note
+            On first launch, tap **Wake Up & Enable Camera** while on Wi-Fi or 5G so AuraEyes can download the two compact MediaPipe models once into local storage. After that, face and hand tracking run 100% offline on-device.
+
+            ### Integrity Verification
+            Verify downloads with `sha256sum -c SHA256SUMS.txt`.
