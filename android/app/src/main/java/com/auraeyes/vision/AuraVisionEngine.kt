@@ -132,7 +132,7 @@ class AuraVisionEngine(
     }
 
     /**
-     * Ensures MediaPipe detectors are initialized from cached MappedByteBuffers.
+     * Ensures MediaPipe detectors are initialized from bundled APK assets or cached MappedByteBuffers.
      * Safe to call repeatedly.
      */
     fun prepareDetectors() {
@@ -521,11 +521,13 @@ class AuraVisionEngine(
 
     private fun tryCreateDetectorsWithDelegate(delegate: Delegate): Boolean {
         return try {
-            val faceBuffer = modelManager.loadFaceModelBuffer()
-            val faceBase = BaseOptions.builder()
-                .setDelegate(delegate)
-                .setModelAssetBuffer(faceBuffer)
-                .build()
+            val faceBaseBuilder = BaseOptions.builder().setDelegate(delegate)
+            if (modelManager.isFaceModelBundled()) {
+                faceBaseBuilder.setModelAssetPath(ModelManager.FACE_MODEL_FILE)
+            } else {
+                faceBaseBuilder.setModelAssetBuffer(modelManager.loadFaceModelBuffer())
+            }
+            val faceBase = faceBaseBuilder.build()
             val faceOpts = FaceDetector.FaceDetectorOptions.builder()
                 .setBaseOptions(faceBase)
                 .setRunningMode(RunningMode.IMAGE)
@@ -533,11 +535,13 @@ class AuraVisionEngine(
                 .build()
             faceDetector = FaceDetector.createFromOptions(appContext, faceOpts)
 
-            val handBuffer = modelManager.loadHandModelBuffer()
-            val handBase = BaseOptions.builder()
-                .setDelegate(delegate)
-                .setModelAssetBuffer(handBuffer)
-                .build()
+            val handBaseBuilder = BaseOptions.builder().setDelegate(delegate)
+            if (modelManager.isHandModelBundled()) {
+                handBaseBuilder.setModelAssetPath(ModelManager.HAND_MODEL_FILE)
+            } else {
+                handBaseBuilder.setModelAssetBuffer(modelManager.loadHandModelBuffer())
+            }
+            val handBase = handBaseBuilder.build()
             val handOpts = HandLandmarker.HandLandmarkerOptions.builder()
                 .setBaseOptions(handBase)
                 .setRunningMode(RunningMode.IMAGE)

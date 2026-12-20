@@ -13,9 +13,9 @@ Each release includes:
 
 ## Optional: One-Time Permanent Release Keystore (Smooth In-Place Updates)
 
-Without GitHub Secrets configured, the workflow still builds and publishes an **auto-signed installable debug APK** so you can immediately install AuraEyes on your phone.
+Without GitHub Secrets configured, the workflow still builds an installable **auto-signed debug APK** and caches a consistent `debug.keystore` across builds so new releases update **in place** without uninstalling (note: GitHub Actions evicts unused caches after 7 days of inactivity, and upgrading from an older random-key build requires one final uninstall).
 
-To publish **signed release APKs** with your own permanent key (allowing future releases to install directly over older builds without uninstalling), do this once on your computer:
+To publish **signed release APKs** with your own permanent key (never expires, survives any gap between updates), do this once on your computer:
 
 ### 1. Generate a private keystore (keep it offline — never commit it)
 ```bash

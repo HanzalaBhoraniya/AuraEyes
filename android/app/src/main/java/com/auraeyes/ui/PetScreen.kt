@@ -161,10 +161,16 @@ fun PetScreen(
     ) { granted ->
         hasCameraPermission = granted
         if (granted) {
-            scope.launch {
-                val ok = modelManager.ensureModelsDownloaded()
-                if (ok && settings.cameraTrackingEnabled) {
+            if (modelManager.areModelsReady()) {
+                if (settings.cameraTrackingEnabled) {
                     visionEngine.bind(lifecycleOwner)
+                }
+            } else {
+                scope.launch {
+                    val ok = modelManager.ensureModelsDownloaded()
+                    if (ok && settings.cameraTrackingEnabled) {
+                        visionEngine.bind(lifecycleOwner)
+                    }
                 }
             }
         }
@@ -455,6 +461,8 @@ fun PetScreen(
                         updateSettings(settings.copy(cameraTrackingEnabled = true, onboardingCompleted = true))
                         if (!hasCameraPermission) {
                             permissionLauncher.launch(Manifest.permission.CAMERA)
+                        } else if (modelManager.areModelsReady()) {
+                            visionEngine.bind(lifecycleOwner)
                         } else {
                             scope.launch {
                                 val ok = modelManager.ensureModelsDownloaded()
@@ -550,6 +558,8 @@ fun PetScreen(
             onRequestCameraPermission = {
                 if (!hasCameraPermission) {
                     permissionLauncher.launch(Manifest.permission.CAMERA)
+                } else if (modelManager.areModelsReady()) {
+                    visionEngine.bind(lifecycleOwner)
                 } else {
                     scope.launch {
                         val ok = modelManager.ensureModelsDownloaded()

@@ -29,3 +29,9 @@ captures/
 *.keystore
 **/*.jks
 **/*.keystore
+
+# Downloaded / CI-bundled MediaPipe model binaries
+*.tflite
+*.task
+**/*.tflite
+**/*.task

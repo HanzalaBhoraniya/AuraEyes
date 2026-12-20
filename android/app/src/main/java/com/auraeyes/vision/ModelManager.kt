@@ -32,17 +32,18 @@ data class ModelDownloadState(
     val statusText: String = "Models not downloaded",
     val faceModelBytes: Long = 0L,
     val handModelBytes: Long = 0L,
-    val lastError: String? = null
+    val lastError: String? = null,
+    val isBundled: Boolean = false
 ) {
     val allReady: Boolean
         get() = status == ModelStatus.READY
 }
 
 /**
- * One-time downloader, atomic cache, integrity validator, and MappedByteBuffer loader
- * for the official MediaPipe FaceDetector and HandLandmarker models.
- *
- * Models are saved permanently under context.filesDir/models/ for 100% offline reuse.
+ * Resolves MediaPipe FaceDetector and HandLandmarker models:
+ * 1. Prefers models bundled directly inside app/src/main/assets/ for instant 100% offline launch.
+ * 2. Falls back to downloading from storage.googleapis.com (with Hugging Face mirror fallback)
+ *    into context.filesDir/models/ if assets are absent.
  */
 class ModelManager(context: Context) {
 
@@ -50,22 +51,26 @@ class ModelManager(context: Context) {
         val label: String,
         val fileName: String,
         val url: String,
+        val fallbackUrl: String,
         val minBytes: Long
     )
 
-    private val modelsDir = File(context.applicationContext.filesDir, "models").apply { mkdirs() }
+    private val appContext = context.applicationContext
+    private val modelsDir = File(appContext.filesDir, "models").apply { mkdirs() }
 
     private val faceSpec = ModelSpec(
         label = "Face Detector",
-        fileName = "blaze_face_short_range.tflite",
+        fileName = FACE_MODEL_FILE,
         url = "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite",
+        fallbackUrl = "https://huggingface.co/litert-community/MediaPipe-FaceDetector-BlazeFace-Short-Range/resolve/main/blaze_face_short_range.tflite",
         minBytes = 100L * 1024L // > 100 KB
     )
 
     private val handSpec = ModelSpec(
         label = "Hand Landmarker",
-        fileName = "hand_landmarker.task",
+        fileName = HAND_MODEL_FILE,
         url = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+        fallbackUrl = "https://huggingface.co/litert-community/MediaPipe-HandLandmarker-Full/resolve/main/hand_landmarker.task",
         minBytes = 1024L * 1024L // > 1 MB
     )
 
@@ -83,32 +88,67 @@ class ModelManager(context: Context) {
     fun faceModelFile(): File = File(modelsDir, faceSpec.fileName)
     fun handModelFile(): File = File(modelsDir, handSpec.fileName)
 
+    fun isFaceModelBundled(): Boolean = isAssetBundled(faceSpec.fileName)
+    fun isHandModelBundled(): Boolean = isAssetBundled(handSpec.fileName)
+    fun areModelsBundled(): Boolean = isFaceModelBundled() && isHandModelBundled()
+
+    private fun isAssetBundled(fileName: String): Boolean {
+        return runCatching {
+            appContext.assets.list("")?.contains(fileName) == true
+        }.getOrDefault(false)
+    }
+
+    private fun assetSizeOrZero(fileName: String): Long {
+        return runCatching {
+            appContext.assets.openFd(fileName).use { it.length }
+        }.getOrDefault(0L)
+    }
+
+    private fun isSpecReady(spec: ModelSpec): Boolean {
+        return isAssetBundled(spec.fileName) || isValidFile(File(modelsDir, spec.fileName), spec.minBytes)
+    }
+
+    private fun resolvedSpecSize(spec: ModelSpec): Long {
+        return if (isAssetBundled(spec.fileName)) {
+            assetSizeOrZero(spec.fileName)
+        } else {
+            validSizeOrZero(File(modelsDir, spec.fileName), spec.minBytes)
+        }
+    }
+
     fun areModelsReady(): Boolean {
-        return isValidFile(faceModelFile(), faceSpec.minBytes) &&
-            isValidFile(handModelFile(), handSpec.minBytes)
+        return isSpecReady(faceSpec) && isSpecReady(handSpec)
     }
 
     fun refreshStatus() {
-        val faceBytes = validSizeOrZero(faceModelFile(), faceSpec.minBytes)
-        val handBytes = validSizeOrZero(handModelFile(), handSpec.minBytes)
-        val ready = faceBytes > 0L && handBytes > 0L
+        val bundled = areModelsBundled()
+        val ready = areModelsReady()
+        val faceBytes = resolvedSpecSize(faceSpec)
+        val handBytes = resolvedSpecSize(handSpec)
+        val totalBytes = faceBytes + handBytes
+
+        val statusText = when {
+            bundled && totalBytes > 0L -> "Bundled & Ready (${formatMb(totalBytes)})"
+            bundled -> "Bundled & Ready"
+            ready -> "Cached offline (${formatMb(totalBytes)})"
+            else -> "On-device models needed (~7.8 MB one-time)"
+        }
+
         _state.value = ModelDownloadState(
             status = if (ready) ModelStatus.READY else ModelStatus.MISSING,
             progress = if (ready) 1f else 0f,
-            statusText = if (ready) {
-                "Cached offline (${formatMb(faceBytes + handBytes)})"
-            } else {
-                "On-device models needed (~7.8 MB one-time)"
-            },
+            statusText = statusText,
             faceModelBytes = faceBytes,
             handModelBytes = handBytes,
-            lastError = null
+            lastError = null,
+            isBundled = bundled
         )
     }
 
     /**
      * Loads a cached model into a read-only MappedByteBuffer suitable for
      * BaseOptions.Builder().setModelAssetBuffer(...).
+     * Only use when the model is NOT bundled in app/src/main/assets/.
      */
     fun loadFaceModelBuffer(): MappedByteBuffer = mapFileReadOnly(faceModelFile(), faceSpec.minBytes)
 
@@ -129,19 +169,20 @@ class ModelManager(context: Context) {
         }
 
         cancelRequested = false
-        val currentFace = validSizeOrZero(faceModelFile(), faceSpec.minBytes)
-        val currentHand = validSizeOrZero(handModelFile(), handSpec.minBytes)
+        val currentFace = resolvedSpecSize(faceSpec)
+        val currentHand = resolvedSpecSize(handSpec)
 
         val toDownload = mutableListOf<ModelSpec>()
-        if (currentFace == 0L) toDownload.add(faceSpec)
-        if (currentHand == 0L) toDownload.add(handSpec)
+        if (!isSpecReady(faceSpec)) toDownload.add(faceSpec)
+        if (!isSpecReady(handSpec)) toDownload.add(handSpec)
 
         _state.value = ModelDownloadState(
             status = ModelStatus.DOWNLOADING,
             progress = 0.02f,
             statusText = "Preparing model download…",
             faceModelBytes = currentFace,
-            handModelBytes = currentHand
+            handModelBytes = currentHand,
+            isBundled = areModelsBundled()
         )
 
         try {
@@ -172,15 +213,16 @@ class ModelManager(context: Context) {
             refreshStatus()
             false
         } catch (e: Exception) {
-            val faceBytes = validSizeOrZero(faceModelFile(), faceSpec.minBytes)
-            val handBytes = validSizeOrZero(handModelFile(), handSpec.minBytes)
+            val faceBytes = resolvedSpecSize(faceSpec)
+            val handBytes = resolvedSpecSize(handSpec)
             _state.value = ModelDownloadState(
                 status = ModelStatus.ERROR,
                 progress = 0f,
                 statusText = "Download failed — tap Retry",
                 faceModelBytes = faceBytes,
                 handModelBytes = handBytes,
-                lastError = e.message ?: e.javaClass.simpleName
+                lastError = e.message ?: e.javaClass.simpleName,
+                isBundled = areModelsBundled()
             )
             false
         } finally {
@@ -212,13 +254,45 @@ class ModelManager(context: Context) {
         spec: ModelSpec,
         onProgress: (fraction: Float, downloaded: Long, total: Long) -> Unit
     ) {
+        val candidateUrls = listOf(spec.url, spec.fallbackUrl)
+        val errors = mutableListOf<String>()
+
+        for ((attempt, url) in candidateUrls.withIndex()) {
+            try {
+                if (attempt > 0) {
+                    onProgress(0f, 0L, 0L)
+                }
+                downloadFromUrl(spec, url, onProgress)
+                return
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (e: Exception) {
+                if (cancelRequested || !currentCoroutineContext().isActive) {
+                    throw CancellationException("Model download cancelled")
+                }
+                val sourceLabel = if (attempt == 0) "primary" else "fallback"
+                val detail = e.message ?: e.javaClass.simpleName
+                errors.add("$sourceLabel: $detail")
+            }
+        }
+
+        throw IllegalStateException(
+            "Unable to download ${spec.fileName} (${errors.joinToString("; ")})"
+        )
+    }
+
+    private suspend fun downloadFromUrl(
+        spec: ModelSpec,
+        url: String,
+        onProgress: (fraction: Float, downloaded: Long, total: Long) -> Unit
+    ) {
         val target = File(modelsDir, spec.fileName)
         val partFile = File(modelsDir, "${spec.fileName}.part")
         if (partFile.exists()) partFile.delete()
 
         var connection: HttpURLConnection? = null
         try {
-            connection = openConnectionFollowingRedirects(spec.url)
+            connection = openConnectionFollowingRedirects(url)
             val code = connection.responseCode
             if (code !in 200..299) {
                 throw IllegalStateException("HTTP $code while fetching ${spec.fileName}")
@@ -255,10 +329,11 @@ class ModelManager(context: Context) {
                 }
             }
 
-            if (partFile.length() < spec.minBytes) {
+            val actualBytes = partFile.length()
+            if (actualBytes < spec.minBytes) {
                 partFile.delete()
                 throw IllegalStateException(
-                    "${spec.fileName} incomplete (${partFile.length()} bytes)"
+                    "${spec.fileName} incomplete ($actualBytes bytes)"
                 )
             }
 
@@ -315,6 +390,9 @@ class ModelManager(context: Context) {
     }
 
     companion object {
+        const val FACE_MODEL_FILE = "blaze_face_short_range.tflite"
+        const val HAND_MODEL_FILE = "hand_landmarker.task"
+
         fun formatMb(bytes: Long): String {
             if (bytes <= 0L) return "0 MB"
             return String.format("%.1f MB", bytes.toFloat() / (1024f * 1024f))

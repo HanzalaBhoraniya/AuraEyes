@@ -414,7 +414,7 @@ private fun PetSettingsTab(
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = modelState.status.name,
+                text = if (modelState.isBundled) "READY (Bundled)" else modelState.status.name,
                 color = when (modelState.status) {
                     ModelStatus.READY -> Color(0xFF4DFFB8)
                     ModelStatus.DOWNLOADING -> accent
@@ -452,38 +452,46 @@ private fun PetSettingsTab(
         modelState.lastError?.let { err ->
             Text(text = err, color = Color(0xFFFF8A8A), fontSize = 10.sp)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(accent.copy(alpha = 0.16f))
-                    .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
-                    .clickable(enabled = modelState.status != ModelStatus.DOWNLOADING, onClick = onDownloadModels)
-                    .padding(vertical = 7.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.Download, null, tint = accent, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.size(4.dp))
-                Text(
-                    text = if (modelState.allReady) "Verify" else "Download / Retry",
-                    color = accent,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color(0xFF1D2430))
-                    .clickable(onClick = onClearModels)
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(Icons.Rounded.DeleteOutline, null, tint = Color(0xFFB3BDCE), modifier = Modifier.size(14.dp))
-                Spacer(Modifier.size(4.dp))
-                Text("Clear", color = Color(0xFFB3BDCE), fontSize = 11.sp)
+        if (modelState.isBundled) {
+            Text(
+                text = "Built into APK — works 100% offline",
+                color = Color(0xFF7D8A9F),
+                fontSize = 10.sp
+            )
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(accent.copy(alpha = 0.16f))
+                        .border(1.dp, accent.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                        .clickable(enabled = modelState.status != ModelStatus.DOWNLOADING, onClick = onDownloadModels)
+                        .padding(vertical = 7.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.Download, null, tint = accent, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.size(4.dp))
+                    Text(
+                        text = if (modelState.allReady) "Verify" else "Download / Retry",
+                        color = accent,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF1D2430))
+                        .clickable(onClick = onClearModels)
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.DeleteOutline, null, tint = Color(0xFFB3BDCE), modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.size(4.dp))
+                    Text("Clear", color = Color(0xFFB3BDCE), fontSize = 11.sp)
+                }
             }
         }
     }

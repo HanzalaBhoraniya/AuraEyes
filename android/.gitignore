@@ -9,3 +9,7 @@ captures/
 .cxx/
 *.jks
 *.keystore
+*.tflite
+*.task
+app/src/main/assets/*.tflite
+app/src/main/assets/*.task
