@@ -536,7 +536,7 @@ class AuraVisionEngine(
             val handBuffer = modelManager.loadHandModelBuffer()
             val handBase = BaseOptions.builder()
                 .setDelegate(delegate)
-                .setModelAssetBuffer(handBase)
+                .setModelAssetBuffer(handBuffer)
                 .build()
             val handOpts = HandLandmarker.HandLandmarkerOptions.builder()
                 .setBaseOptions(handBase)
